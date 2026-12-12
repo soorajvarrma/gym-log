@@ -473,6 +473,30 @@ header{margin:8px 0 16px}
 .pr .medal{background:var(--s2);color:var(--yellow);font:700 12px Barlow}
 .empty{font-size:14px}
 svg.chart .grid{stroke:#1F2228}
+
+/* Intro animation */
+#intro{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;cursor:pointer}
+#intro .ibox{position:relative;width:132px;height:132px;display:grid;place-items:center}
+#intro .itile{position:absolute;inset:0;border-radius:32px;background:#3156D3;transform:scale(0);animation:itile .55s cubic-bezier(.2,.9,.2,1) .08s forwards;box-shadow:0 18px 60px rgba(49,86,211,.0)}
+#intro .imark{position:relative;font:600 58px/1 "Barlow",system-ui,sans-serif;color:#fff;letter-spacing:-1px;display:flex;align-items:baseline;gap:1px;transform:translateY(2px)}
+#intro .imark span{display:inline-block;opacity:0;transform:translateY(10px);animation:iletter .45s cubic-bezier(.2,.8,.2,1) forwards}
+#intro .imark span:nth-child(1){animation-delay:.22s}
+#intro .imark span:nth-child(2){animation-delay:.3s}
+#intro .imark i{display:inline-block;width:11px;height:11px;border-radius:50%;background:#fff;margin-left:3px;transform:scale(0);animation:idot .4s cubic-bezier(.3,1.6,.5,1) .48s forwards}
+#intro .iword{position:absolute;top:calc(50% + 96px);left:0;right:0;text-align:center;font:500 12px "Barlow",sans-serif;letter-spacing:4px;text-transform:uppercase;color:var(--sub);opacity:0;animation:ifade .5s ease-out .55s forwards}
+#intro .ibar{position:absolute;top:calc(50% + 124px);left:50%;width:64px;height:2px;margin-left:-32px;border-radius:1px;background:rgba(255,255,255,.08);overflow:hidden;opacity:0;animation:ifade .3s ease-out .6s forwards}
+#intro .ibar b{position:absolute;inset:0;background:var(--chalk);transform-origin:left;transform:scaleX(0);animation:ibar .55s cubic-bezier(.4,0,.2,1) .65s forwards}
+#intro.out{animation:iout .42s cubic-bezier(.4,0,.2,1) forwards}
+#intro.out .ibox{animation:iboxout .42s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes itile{0%{transform:scale(0) rotate(-8deg)}70%{transform:scale(1.04) rotate(0)}100%{transform:scale(1);box-shadow:0 18px 60px rgba(49,86,211,.35)}}
+@keyframes iletter{to{opacity:1;transform:none}}
+@keyframes idot{to{transform:scale(1)}}
+@keyframes ifade{to{opacity:1}}
+@keyframes ibar{to{transform:scaleX(1)}}
+@keyframes iout{to{opacity:0;visibility:hidden}}
+@keyframes iboxout{to{transform:translateY(-14px) scale(.9)}}
+body.intro-on #app{opacity:0;transform:translateY(10px)}
+body.intro-done #app{transition:opacity .4s ease-out .05s,transform .45s cubic-bezier(.2,.8,.2,1) .05s}
 /* native app */
 html.native #app{padding-top:calc(12px + max(env(safe-area-inset-top), var(--safe-area-inset-top, 0px)))}
 html.native nav{padding-bottom:calc(8px + max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px)))}
@@ -518,6 +542,7 @@ body.has-timer #toast{bottom:calc(var(--navb) + 132px + env(safe-area-inset-bott
 </style>
 </head>
 <body>
+<div id="intro" aria-hidden="true"><div class="ibox"><div class="itile"></div><div class="imark"><span>r</span><span>x</span><i></i></div></div><div class="iword">Recomp X</div><div class="ibar"><b></b></div></div>
 <div id="app"></div>
 <div id="timer" hidden></div>
 <div id="modal" hidden></div>

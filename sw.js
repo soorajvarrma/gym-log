@@ -1,5 +1,5 @@
 // Service worker: keeps the app working offline and syncs workouts in the background.
-const CACHE = 'gymlog-v14';
+const CACHE = 'gymlog-v15';
 const FILES = ['./', 'index.html', 'app.js', 'exercises.js', 'life.js', 'widget.js', 'build.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'bsd-800.woff2', 'bsd-900.woff2', 'barlow-400.woff2', 'barlow-500.woff2', 'barlow-600.woff2'];
 
 self.addEventListener('install', (e) => {

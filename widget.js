@@ -177,3 +177,23 @@ async function checkUpdate() {
     if (n > window.APP_BUILD && apk) { window.UPDATE_URL = apk.browser_download_url; if (current === 'home') render(); }
   } catch (e) { }
 }
+
+
+// ---------- Intro animation (fresh launch only) ----------
+(function intro() {
+  const el = document.getElementById('intro');
+  if (!el) return;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) { el.remove(); return; }
+  document.body.classList.add('intro-on');
+  let gone = false;
+  const finish = () => {
+    if (gone) return; gone = true;
+    el.classList.add('out');
+    document.body.classList.add('intro-done');
+    document.body.classList.remove('intro-on');
+    setTimeout(() => { el.remove(); document.body.classList.remove('intro-done'); }, 500);
+  };
+  el.addEventListener('click', finish);
+  setTimeout(finish, 1300);
+})();

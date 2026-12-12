@@ -1,6 +1,6 @@
 // Service worker: keeps the app working offline and syncs workouts in the background.
-const CACHE = 'gymlog-v1';
-const FILES = ['./', 'index.html', 'app.js', 'exercises.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'gymlog-v13';
+const FILES = ['./', 'index.html', 'app.js', 'exercises.js', 'life.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'bsd-800.woff2', 'bsd-900.woff2', 'barlow-400.woff2', 'barlow-500.woff2', 'barlow-600.woff2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -41,8 +41,10 @@ async function kv(mode, fn) {
 async function syncNow() {
   const url = await kv('readonly', s => s.get('sheetUrl'));
   const q = (await kv('readonly', s => s.get('syncQueue'))) || [];
-  if (!url || !q.length) return;
-  const body = JSON.stringify({ sessions: q });
+  const dq = (await kv('readonly', s => s.get('dayQueue'))) || {};
+  const days = Object.values(dq);
+  if (!url || (!q.length && !days.length)) return;
+  const body = JSON.stringify({ sessions: q, days });
   try {
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body });
     const j = await res.json();
@@ -53,7 +55,31 @@ async function syncNow() {
   }
   const now = (await kv('readonly', s => s.get('syncQueue'))) || [];
   await kv('readwrite', s => s.put(now.filter(x => !q.some(y => y.id === x.id)), 'syncQueue'));
+  const dnow = (await kv('readonly', s => s.get('dayQueue'))) || {};
+  days.forEach(d => { if (JSON.stringify(dnow[d.date]) === JSON.stringify(d)) delete dnow[d.date]; });
+  await kv('readwrite', s => s.put(dnow, 'dayQueue'));
   const clients = await self.clients.matchAll();
   clients.forEach(c => c.postMessage('synced'));
 }
 self.addEventListener('sync', (e) => { if (e.tag === 'sync-workouts') e.waitUntil(syncNow()); });
+
+// ---- Weekly review check (periodic background sync, best effort on Android) ----
+async function checkReviews() {
+  const url = await kv('readonly', s => s.get('sheetUrl'));
+  if (!url) return;
+  const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'action=reviews');
+  const j = await res.json(); if (!j.ok) return;
+  const old = (await kv('readonly', s => s.get('reviews'))) || [];
+  const merged = j.reviews.map(r => ({ ...r, seen: old.find(o => o.week === r.week && o.created === r.created)?.seen || false }));
+  const fresh = merged.filter(r => !old.some(o => o.week === r.week && o.created === r.created));
+  await kv('readwrite', s => s.put(merged, 'reviews'));
+  if (fresh.length) {
+    await self.registration.showNotification('Your weekly review is ready', { body: 'Claude has looked at your week of training, food and play.', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'weekly-review' });
+    (await self.clients.matchAll()).forEach(c => c.postMessage('review'));
+  }
+}
+self.addEventListener('periodicsync', (e) => { if (e.tag === 'weekly-review') e.waitUntil(checkReviews()); });
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(cs => cs.length ? cs[0].focus() : self.clients.openWindow('./')));
+});

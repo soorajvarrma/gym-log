@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_label">Recomp X charts</string>
+    <string name="widget_desc">Body, protein, strength and weekly sets at a glance</string>
+    <string name="widget_empty">Open Recomp X once to load your charts</string>
+</resources>

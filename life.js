@@ -50,7 +50,7 @@ async function markDirty(date) {
   const days = (await DB.get('dayQueue')) || {};
   days[date] = { date, foods: S.foodLog.filter(e => e.date === date).map(e => ({ food: S.foods[e.food]?.name || e.name, grams: e.g, kcal: r1(e.m.kcal), protein: r1(e.m.p), carbs: r1(e.m.c), fat: r1(e.m.f), fiber: r1(e.m.fib) })), activities: S.acts.filter(a => a.date === date).map(a => ({ activity: a.name, minutes: a.min, kcal: a.kcal })) };
   await DB.set('dayQueue', days);
-  try { const reg = await navigator.serviceWorker?.ready; if (reg && reg.sync) await reg.sync.register('sync-workouts'); } catch (e) { }
+  if (!NATIVE) try { const reg = await navigator.serviceWorker?.ready; if (reg && reg.sync) await reg.sync.register('sync-workouts'); } catch (e) { }
   flushQueue();
 }
 
@@ -307,5 +307,5 @@ function targetsCard() {
     <div class="sub">Bodyweight is used for activity estimates when you haven't logged a newer one at a workout.</div>
     <button class="btn primary" data-a="savetargets">Save targets</button></div>
     <div class="card"><h3>Weekly review notifications</h3><div class="sub">Each Saturday at 11 pm Claude writes a review of your week. Turn this on to get a notification when it arrives. Android only allows this for the installed app and decides the exact timing.</div>
-    <button class="btn" data-a="notifs">Turn on notifications</button></div>`;
+    ${NATIVE ? '<div class="sub" style="margin-top:8px">In the Android app the review shows on the Workout tab the next time you open it.</div>' : '<button class="btn" data-a="notifs">Turn on notifications</button>'}</div>`;
 }

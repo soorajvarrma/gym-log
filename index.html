@@ -473,6 +473,11 @@ header{margin:8px 0 16px}
 .pr .medal{background:var(--s2);color:var(--yellow);font:700 12px Barlow}
 .empty{font-size:14px}
 svg.chart .grid{stroke:#1F2228}
+/* native app */
+html.native #app{padding-top:calc(12px + max(env(safe-area-inset-top), var(--safe-area-inset-top, 0px)))}
+html.native nav{padding-bottom:calc(8px + max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px)))}
+html.native .sesshead{top:0;padding-top:max(env(safe-area-inset-top), var(--safe-area-inset-top, 0px))}
+.upd{display:flex;flex-direction:column;gap:2px;color:var(--chalk);text-decoration:none;border-color:rgba(242,239,232,.25)}
 /* start hint */
 .startnote{font-size:12px;color:var(--sub);margin-top:6px}
 /* Plan */
@@ -524,7 +529,9 @@ body.has-timer #toast{bottom:calc(var(--navb) + 132px + env(safe-area-inset-bott
   <button data-go="plan"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Plan</button>
   <button data-go="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</button>
 </nav>
+<script src="build.js"></script>
 <script src="exercises.js"></script>
+<script src="widget.js"></script>
 <script src="app.js"></script>
 <script src="life.js"></script>
 </body>

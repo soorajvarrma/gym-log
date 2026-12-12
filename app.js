@@ -38,7 +38,7 @@ const e1rm = (w, r) => (w > 0 && r > 0 ? w * (1 + r / 30) : 0);
 function freshState() {
   return { v: 1, plan: JSON.parse(JSON.stringify(DEFAULT_PLAN)), exCfg: {}, sessions: [], current: null, settings: { sheetUrl: '', lastExport: null, lastSync: null } };
 }
-async function save() { await DB.set('state', S); }
+async function save() { await DB.set('state', S); if (typeof scheduleWidget === 'function') scheduleWidget(); }
 
 function cfg(exId) {
   const e = EX[exId], c = CATS[e.cat], o = S.exCfg[exId] || {};
@@ -230,7 +230,7 @@ async function queueSync(s) {
   const q = (await DB.get('syncQueue')) || [];
   q.push(sessionPayload(s));
   await DB.set('syncQueue', q);
-  try { const reg = await navigator.serviceWorker?.ready; if (reg && reg.sync) await reg.sync.register('sync-workouts'); } catch (e) { /* no background sync */ }
+  if (!NATIVE) try { const reg = await navigator.serviceWorker?.ready; if (reg && reg.sync) await reg.sync.register('sync-workouts'); } catch (e) { /* no background sync */ }
   flushQueue();
 }
 async function postToSheet(url, sessions, days) {
@@ -468,6 +468,7 @@ function viewHome() {
   const next = nextDay();
   let banner = '';
   if (S.current && S.current.started) banner += `<div class="card resume"><div><b>${DAYS[S.current.day]} in progress</b><div class="sub">Running for <span id="homeclock">${fmtClock(Date.now() - S.current.start)}</span></div></div><button class="btn primary" data-a="resume">Resume</button></div>`;
+  if (window.UPDATE_URL) banner += `<a class="card upd" href="${window.UPDATE_URL}" target="_blank" rel="noopener"><b>Update available</b><span class="sub">Tap to download the new Recomp X app.</span></a>`;
   const rv = typeof unseenReview === 'function' && unseenReview();
   if (rv) banner += `<button class="card reviewready" data-a="openreview"><span class="rdot"></span><div><b>Your weekly review is ready</b><div class="sub">Week of ${fmtDate(fromKey(rv.week), { day: 'numeric', month: 'short' })}. Tap to read it.</div></div></button>`;
   const needBackup = S.sessions.length && !S.settings.sheetUrl && (!S.settings.lastExport || Date.now() - S.settings.lastExport > 7 * DAY);
@@ -801,10 +802,18 @@ async function exportData() {
   const keys = await DB.keys();
   const photos = {};
   for (const k of keys) if (String(k).startsWith('photo:')) photos[k.slice(6)] = await DB.get(k);
-  const blob = new Blob([JSON.stringify({ app: 'gymlog', version: 1, exportedAt: new Date().toISOString(), state: S, photos })], { type: 'application/json' });
+  const json = JSON.stringify({ app: 'gymlog', version: 1, exportedAt: new Date().toISOString(), state: S, photos });
+  const fname = `recompx-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  if (Bridge) {
+    try { await Bridge.saveBackup({ name: fname, data: json }); } catch (e) { toast('Could not save backup: ' + (e.message || e)); return; }
+    S.settings.lastExport = Date.now(); await save();
+    toast('Backup saved to Downloads. Copy it to Google Drive to be safe.');
+    render(); return;
+  }
+  const blob = new Blob([json], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `recompx-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = fname;
   document.body.appendChild(a); a.click(); a.remove();
   S.settings.lastExport = Date.now(); await save();
   toast('Backup saved to Downloads. Copy it to Google Drive to be safe.');
@@ -953,7 +962,8 @@ window.addEventListener('resize', () => { if (current === 'session') { const sl 
   await save();
   await loadReviews();
   try { navigator.storage?.persist?.(); } catch (e) { }
-  if ('serviceWorker' in navigator) {
+  if (NATIVE) document.documentElement.classList.add('native');
+  if (!NATIVE && 'serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => { });
     navigator.serviceWorker.addEventListener('message', async (m) => { if (m.data === 'synced') { S.settings.lastSync = Date.now(); await save(); if (current === 'settings') render(); } if (m.data === 'review') { await loadReviews(); if (current === 'home' || current === 'progress') render(); } });
   }
@@ -965,5 +975,6 @@ window.addEventListener('resize', () => { if (current === 'session') { const sl 
   flushQueue();
   fetchReviews();
   window.addEventListener('online', fetchReviews);
+  if (NATIVE) { pushWidget(); checkLaunch(); checkUpdate(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkLaunch(); flushQueue(); fetchReviews(); } }); }
   setInterval(async () => { if (current === 'settings') { const q = (await DB.get('syncQueue')) || []; const el = $('#qcount'); const dq = Object.keys((await DB.get('dayQueue')) || {}).length; if (el) el.textContent = q.length || dq ? `${q.length} workout${q.length === 1 ? '' : 's'} and ${dq} day${dq === 1 ? '' : 's'} of food waiting to sync` : 'all synced'; } }, 1000);
 })();

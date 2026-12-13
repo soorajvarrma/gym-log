@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
-        <item name="colorPrimary">#0E0F12</item>
-        <item name="colorPrimaryDark">#0E0F12</item>
+        <item name="colorPrimary">#191B1E</item>
+        <item name="colorPrimaryDark">#191B1E</item>
         <item name="colorAccent">#F2EFE8</item>
         <item name="android:windowBackground">@color/rx_bg</item>
     </style>

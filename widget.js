@@ -13,8 +13,8 @@ const W_LIFTS = ['bench_bb', 'squat_bb', 'rdl_bb', 'db_shoulder_press'];
 const W_SHORT = { chest: 'Chest', back: 'Back', frontdelt: 'Front delt', sidedelt: 'Side delt', reardelt: 'Rear delt', biceps: 'Biceps', triceps: 'Triceps', quads: 'Quads', hams: 'Hams', glutes: 'Glutes', calves: 'Calves' };
 
 function wRound(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-function wFont(px, weight) { return `${weight || 500} ${px}px Barlow, system-ui, sans-serif`; }
-function wNum(px) { return `700 ${px}px "Barlow Condensed", Barlow, sans-serif`; }
+function wFont(px, weight) { return `${weight || 500} ${px}px "Plex Sans", system-ui, sans-serif`; }
+function wNum(px) { return `500 ${px}px "Plex Mono", monospace`; }
 
 function wPanel(ctx, x, y, w, h, title, value, unit) {
   ctx.fillStyle = WC.panel; wRound(ctx, x, y, w, h, 28); ctx.fill();

@@ -111,7 +111,7 @@ function nextTarget(exId, n) {
   let R = done.map(x => x.r);
   while (R.length < n) R.push(R[R.length - 1]);
   R = R.slice(0, n);
-  if (R.every(x => x >= c.repMax)) return { w: round(W + c.inc), reps: Array(n).fill(c.repMin), note: `You hit ${c.repMax} reps on every set. Weight goes up!`, up: true };
+  if (R.every(x => x >= c.repMax)) return { w: round(W + c.inc), reps: Array(n).fill(c.repMin), note: `You hit ${c.repMax} reps on every set. Weight goes up`, up: true };
   const missedSess = (sets) => sets[0].tw != null && sets[0].w === sets[0].tw && sets.some(x => x.tr != null && x.r < x.tr);
   if (missedSess(done)) {
     let miss = 0;
@@ -326,7 +326,7 @@ function pauseTimer() {
 function tick() {
   if (!timer) return renderTimer();
   const left = timer.paused ? timer.left : timer.end - Date.now();
-  if (left <= 0 && !timer.paused) { alarm(); stopTimer(); toast('Rest over. Next set!'); return; }
+  if (left <= 0 && !timer.paused) { alarm(); stopTimer(); toast('Rest over. Next set'); return; }
   renderTimer(left);
 }
 function renderTimer(left) {
@@ -449,7 +449,7 @@ function setDay(day) {
 function plateSVG(day, cls = 'plate') {
   const c = HEX[DAYCOL[day]], dark = DAYCOL[day] === 'yellow' ? '#2a2100' : '#fff';
   const [a, b] = DAYS[day].split(' ');
-  return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="${c}"/><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="2"/><circle cx="50" cy="50" r="15" fill="#191B1E"/><circle cx="50" cy="50" r="15" fill="none" stroke="#9BA1AB" stroke-width="3"/><text x="50" y="27" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="15" fill="${dark}">${a.toUpperCase()}</text><text x="50" y="85" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="17" fill="${dark}">${b}</text></svg>`;
+  return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="${c}"/><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="2"/><circle cx="50" cy="50" r="15" fill="#191B1E"/><circle cx="50" cy="50" r="15" fill="none" stroke="#9BA1AB" stroke-width="3"/><text x="50" y="27" text-anchor="middle" font-family="Plex Mono,sans-serif" font-weight="700" font-size="15" fill="${dark}">${a.toUpperCase()}</text><text x="50" y="85" text-anchor="middle" font-family="Plex Mono,sans-serif" font-weight="700" font-size="17" fill="${dark}">${b}</text></svg>`;
 }
 let flash = null; // {u, i} the set just completed, for animation
 function confetti() {
@@ -775,7 +775,7 @@ async function openDetail(exId) {
       <h3>How to do it</h3><ol>${d.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
       <h3>What you should feel</h3><p>${esc(d.feel)}</p>
       <h3>Common mistakes</h3><ul>${d.mistakes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-      ${d.tip ? `<p class="tip">💡 ${esc(d.tip)}</p>` : ''}
+      ${d.tip ? `<p class="tip">${esc(d.tip)}</p>` : ''}
     </div>
     <div class="card"><h3>My photo</h3>
       ${photo ? `<img class="myphoto" src="${photo}" alt="My photo of ${esc(e.name)}">` : '<div class="sub">Take a photo of the machine at your gym or your setup.</div>'}

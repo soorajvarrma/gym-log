@@ -4,8 +4,8 @@ const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && windo
 const Bridge = NATIVE && window.Capacitor.registerPlugin ? window.Capacitor.registerPlugin('WidgetBridge') : null;
 
 const WC = {
-  bg: '#0E0F12', panel: '#16181D', line: 'rgba(255,255,255,0.07)', grid: 'rgba(255,255,255,0.06)',
-  text: '#F2EFE8', sub: '#8C919B', dim: '#5C616B',
+  bg: '#191B1E', panel: '#23262A', line: 'rgba(255,255,255,0.07)', grid: 'rgba(255,255,255,0.06)',
+  text: '#ECEAE4', sub: '#8C919B', dim: '#5C616B',
   weight: '#E0A75E', waist: '#4FBFA8', green: '#4FBF8A', amber: '#D9A441', red: '#D9695C', band: 'rgba(79,191,138,0.14)',
   lifts: ['#8FA8FF', '#E0A75E', '#4FBF8A', '#D97A8C'],
 };
@@ -14,7 +14,7 @@ const W_SHORT = { chest: 'Chest', back: 'Back', frontdelt: 'Front delt', sidedel
 
 function wRound(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function wFont(px, weight) { return `${weight || 500} ${px}px Barlow, system-ui, sans-serif`; }
-function wNum(px) { return `800 ${px}px Shoulders, Barlow, sans-serif`; }
+function wNum(px) { return `700 ${px}px "Barlow Condensed", Barlow, sans-serif`; }
 
 function wPanel(ctx, x, y, w, h, title, value, unit) {
   ctx.fillStyle = WC.panel; wRound(ctx, x, y, w, h, 28); ctx.fill();

@@ -42,8 +42,41 @@ async function save() { await DB.set('state', S); if (typeof scheduleWidget === 
 
 function cfg(exId) {
   const e = EX[exId], c = CATS[e.cat], o = S.exCfg[exId] || {};
-  return { repMin: o.repMin ?? c.repMin, repMax: o.repMax ?? c.repMax, inc: o.inc ?? e.inc, rest: o.rest ?? c.rest, notes: o.notes || '' };
+  return { repMin: o.repMin ?? c.repMin, repMax: o.repMax ?? c.repMax, inc: o.inc ?? e.inc, rest: o.rest ?? c.rest, notes: o.notes || '', bar: o.bar ?? 20 };
 }
+// ---------- Loaded-bar diagram (black iron plates) ----------
+const LOADED = new Set(['bench_bb', 'incline_bb', 'bb_ohp', 'ez_curl', 'squat_bb', 'smith_squat', 'rdl_bb']);
+const PLATE_KG = [25, 20, 15, 10, 5, 2.5, 1.25];
+const PLATE_SZ = { 25: [128, 20], 20: [128, 18], 15: [116, 16], 10: [100, 13], 5: [76, 10], 2.5: [60, 8], 1.25: [48, 6] };
+function plateLoad(total, bar) {
+  let side = (total - bar) / 2; const ps = [];
+  if (!(side > 0)) return { ps, left: 0 };
+  for (const p of PLATE_KG) while (side >= p - 1e-9) { ps.push(p); side = Math.round((side - p) * 1000) / 1000; }
+  return { ps, left: side };
+}
+function curLoadWeight(it) {
+  const l = it.log.find(x => !x.done) || it.log[it.log.length - 1];
+  return l.w || l.tw || it.log[0].w || it.log[0].tw || null;
+}
+function loadHTML(it) {
+  if (!LOADED.has(it.ex)) return '';
+  const bar = cfg(it.ex).bar, w = curLoadWeight(it);
+  if (!w) return `<div class="load" id="load-${it.uid}"><div class="lhead"><span class="lsub">Enter a weight to see which plates to load on the ${bar} kg bar.</span></div></div>`;
+  const { ps, left } = plateLoad(w, bar);
+  const fmt = v => String(+v.toFixed(2));
+  const plates = ps.map(p => `<span class="lp" style="height:${PLATE_SZ[p][0]}px;width:${PLATE_SZ[p][1]}px"></span>`).join('');
+  const each = ps.length ? `Each side: ${ps.map(fmt).join(' + ')} kg` : (w <= bar ? 'Just the empty bar' : '');
+  const extra = left > 0 ? ` <span class="lwarn">${fmt(left)} kg per side can't be made with standard plates.</span>` : '';
+  return `<div class="load" id="load-${it.uid}">
+    <div class="lhead"><span class="lkg">${fmt(w)}<small> kg</small></span><span class="lsub">${bar} kg bar</span></div>
+    <div class="lbar" role="img" aria-label="${each || 'Empty bar'}"><span class="lshaft"></span><span class="lsleeve"></span><span class="lfill"></span><span class="lcollar"></span><span class="lplates">${plates}</span><span class="lcollar sm"></span><span class="lend"></span></div>
+    <div class="lsub">${each}${extra}</div></div>`;
+}
+function refreshLoad(uid) {
+  const el = document.getElementById('load-' + uid), it = findItem(uid);
+  if (el && it) el.outerHTML = loadHTML(it);
+}
+
 function setCfg(exId, patch) { S.exCfg[exId] = Object.assign({}, S.exCfg[exId] || {}, patch); save(); }
 
 // ---------- History & progression ----------
@@ -407,16 +440,16 @@ function muscleBars(m, max, band, hideZero) {
 
 // ---------- Day colors (competition bumper plates) ----------
 const DAYCOL = { UA: 'red', LA: 'blue', UB: 'yellow', LB: 'green' };
-const HEX = { red: '#D9695C', blue: '#5B8FD9', yellow: '#D9B44A', green: '#4FB386' };
+const HEX = { red: '#D8432F', blue: '#3156D3', yellow: '#E7B72B', green: '#2F9A63' };
 function setDay(day) {
   const c = HEX[DAYCOL[day]] || HEX.red, st = document.documentElement.style;
   st.setProperty('--dayc', c);
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#0E0F12');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#191B1E');
 }
 function plateSVG(day, cls = 'plate') {
   const c = HEX[DAYCOL[day]], dark = DAYCOL[day] === 'yellow' ? '#2a2100' : '#fff';
   const [a, b] = DAYS[day].split(' ');
-  return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="${c}"/><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="2"/><circle cx="50" cy="50" r="15" fill="#17191E"/><circle cx="50" cy="50" r="15" fill="none" stroke="#9BA1AB" stroke-width="3"/><text x="50" y="27" text-anchor="middle" font-family="Shoulders,Impact,sans-serif" font-weight="900" font-size="15" fill="${dark}">${a.toUpperCase()}</text><text x="50" y="85" text-anchor="middle" font-family="Shoulders,Impact,sans-serif" font-weight="900" font-size="17" fill="${dark}">${b}</text></svg>`;
+  return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="${c}"/><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="2"/><circle cx="50" cy="50" r="15" fill="#191B1E"/><circle cx="50" cy="50" r="15" fill="none" stroke="#9BA1AB" stroke-width="3"/><text x="50" y="27" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="15" fill="${dark}">${a.toUpperCase()}</text><text x="50" y="85" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="17" fill="${dark}">${b}</text></svg>`;
 }
 let flash = null; // {u, i} the set just completed, for animation
 function confetti() {
@@ -475,24 +508,24 @@ function viewHome() {
   if (needBackup) banner += `<div class="card warn"><b>Back up your data</b><div class="sub">It's been over a week since your last backup. Your logs only live on this phone.</div><button class="btn" data-a="export">Export backup now</button></div>`;
   const open = ui.openDay;
   const wk = weekStart(Date.now());
-  const doneWk = Math.min(4, S.sessions.filter(x => x.start >= wk).length);
-  const chev = '<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+  const doneDays = new Set(S.sessions.filter(x => x.start >= wk).map(x => x.day));
+  const disc = (d, sz) => `<span class="disc" style="--c:${HEX[DAYCOL[d]]};--s:${sz}px" aria-hidden="true"></span>`;
   const list = order.map(d => {
-    const it = S.plan[d], col = HEX[DAYCOL[d]];
-    const tag = d === next ? '<span class="nexttag">Next</span>' : '';
-    if (d !== open) return `<button class="dayrow" style="--c:${col}" data-a="openday" data-day="${d}" aria-expanded="false"><i class="dot"></i><span class="dn">${DAYS[d]}</span>${tag}<span class="dm">${it.length} exercises</span>${chev}</button>`;
+    const it = S.plan[d];
+    const tag = d === next ? '<span class="nexttag">Up next</span>' : '';
+    if (d !== open) return `<button class="dayrow" data-a="openday" data-day="${d}" aria-expanded="false">${disc(d, 26)}<span class="dn">${DAYS[d]}</span>${tag}<span class="dm">${it.length} exercises</span></button>`;
     const nsets = it.reduce((a, x) => a + x.sets, 0);
-    return `<div class="card hero" style="--c:${col}">
-      <button class="hhead" data-a="openday" data-day="${d}" aria-expanded="true"><span class="hname"><i class="dot"></i>${DAYS[d]}</span>${tag}<span class="dm">${ago(lastDone(d))}</span><svg class="chev up" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-      <div class="hsub">${it.length} exercises · ${nsets} sets</div>
-      <div class="hlist">${it.slice(0, 3).map(i => `<div><span>${esc(EX[i.ex].name)}</span><span>${i.sets} × ${cfg(i.ex).repMin}–${cfg(i.ex).repMax}</span></div>`).join('')}</div>
-      ${it.length > 3 ? `<div class="hmore">+ ${it.length - 3} more</div>` : ''}
-      <button class="hgo" data-a="start" data-day="${d}"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Preview and start</button>
+    const mins = Math.round(it.reduce((a, x) => a + x.sets * (cfg(x.ex).rest + 45), 0) / 60 / 5) * 5;
+    const rows = it.map(i => `<div><span>${esc(EX[i.ex].name)}</span><span>${i.sets} × ${cfg(i.ex).repMin}–${cfg(i.ex).repMax}</span></div>`).join('');
+    return `<div class="dayopen">
+      <button class="dayrow" data-a="openday" data-day="${d}" aria-expanded="true">${disc(d, 26)}<span class="dn">${DAYS[d]}</span>${tag}</button>
+      <div class="dmeta"><span>${nsets} sets</span><span>About ${mins} min</span><span>${ago(lastDone(d))}</span></div>
+      <div class="hlist">${rows}</div>
+      <button class="hgo" data-a="start" data-day="${d}">Preview and start</button>
     </div>`;
   }).join('');
-  const dots = [0, 1, 2, 3].map(k => `<i class="${k < doneWk ? 'on' : ''}"></i>`).join('');
-  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<div class="homehead"><div><div class="eyebrow">${today}</div><h1>Workouts</h1></div><div class="wkdots" aria-label="${doneWk} of 4 workouts this week">${dots}</div></div>${banner}<div class="dayrows">${list}</div>`;
+  const slots = order.map(d => doneDays.has(d) ? disc(d, 14) : '<span class="slot" aria-hidden="true"></span>').join('');
+  return `<div class="homehead"><h1>Workouts</h1><div class="wk"><div class="wkdots">${slots}</div><span>${doneDays.size} of 4 this week</span></div></div>${banner}<div class="dayrows">${list}</div>`;
 }
 
 function targetText(it) {
@@ -552,7 +585,8 @@ function viewSession() {
         </div>
       </div>
       ${gTag}
-      <div class="sub">${esc(muscleList(e.m))} · rest ${Math.round(c.rest / 60 * 10) / 10} min</div>
+      <div class="sub">${esc(muscleList(e.m))}. Rest ${Math.round(c.rest / 60 * 10) / 10} min.</div>
+      ${loadHTML(it)}
       <div class="today"><div class="trow"><div class="target">${targetText(it)}</div>${it.up ? '<span class="upnote">Progress</span>' : ''}</div>
       ${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}
       ${warmupText(it, idx, s)}</div>
@@ -568,9 +602,9 @@ function viewSession() {
       ${s.started ? `<button class="btn primary wide" data-a="finish" style="margin-top:16px">Finish workout</button>
       <button class="btn wide ghost" data-a="discard">Discard workout</button>` : '<button class="btn primary wide" data-a="begin" style="margin-top:16px">Start workout</button>'}
     </div></section>`;
-  const clock = s.started ? `<span>·</span><span id="clock">${fmtClock(Date.now() - s.start)}</span>` : '';
+  const clock = s.started ? `<span id="clock">${fmtClock(Date.now() - s.start)}</span>` : '';
   return `<div class="sesshead"><div class="stop"><button class="back" data-a="back" aria-label="Back to workouts"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-      <div class="stitle"><b>${DAYS[s.day]}</b>${clock}</div>
+      <div class="stitle"><span class="disc" style="--c:${HEX[DAYCOL[s.day]]};--s:14px" aria-hidden="true"></span><b>${DAYS[s.day]}</b>${clock}</div>
       <div class="sact"><button class="tbtn ${s.deload ? 'on' : ''}" data-a="deloadchip" aria-pressed="${s.deload}">Deload</button>${s.started ? '<button class="tbtn" data-a="finish">Finish</button>' : '<button class="tbtn go" data-a="begin">Start</button>'}</div></div>
     ${stepCircles(s)}
     <div class="stepinfo"><span>${s.slide < s.items.length ? `${s.slide + 1} of ${s.items.length}` : 'Wrap up'}</span><span>${done} of ${total} sets</span></div>
@@ -748,6 +782,7 @@ async function openDetail(exId) {
       <label class="btn">${photo ? 'Replace photo' : 'Add photo'}<input type="file" accept="image/*" capture="environment" data-a="photo" data-ex="${exId}" hidden></label>
       ${photo ? `<button class="btn ghost" data-a="delphoto" data-ex="${exId}">Remove</button>` : ''}
     </div>
+    ${LOADED.has(exId) ? `<div class="card"><h3>Bar weight</h3><label class="barrow"><input type="number" inputmode="decimal" step="any" class="inp" data-a="barkg" data-ex="${exId}" value="${c.bar}" aria-label="Bar weight in kg"> kg</label><div class="sub">Used to work out which plates to load.</div></div>` : ''}
     <div class="card"><h3>Machine notes</h3><textarea class="inp full" rows="2" data-a="notes" data-ex="${exId}" placeholder="e.g. seat 4, pad at notch 3">${esc(c.notes)}</textarea></div>
     <div class="card"><h3>Progress</h3>
       ${segCtl('detailMetric', [['e1rm', 'Est. 1RM'], ['top', 'Top weight'], ['vol', 'Volume']], ui.detailMetric)}
@@ -925,9 +960,11 @@ document.addEventListener('input', (ev) => {
       const old = it.log[i].w; it.log[i].w = v;
       for (let j = i + 1; j < it.log.length; j++) if (!it.log[j].done && it.log[j].w === old) { it.log[j].w = v; const el = document.querySelector(`[data-a="w"][data-u="${it.uid}"][data-i="${j}"]`); if (el) el.value = v ?? ''; }
     } else it.log[i].r = v;
+    if (a === 'w') refreshLoad(it.uid);
     save();
   } else if (a === 'waist' || a === 'bw') { s[a] = t.value === '' ? null : +t.value; save(); }
   else if (a === 'notes') setCfg(t.dataset.ex, { notes: t.value });
+  else if (a === 'barkg') { const v = parseFloat(t.value); if (v >= 0) setCfg(t.dataset.ex, { bar: v }); }
   else if (a === 'sheetUrl') { S.settings.sheetUrl = t.value.trim(); DB.set('sheetUrl', S.settings.sheetUrl); save(); }
 });
 

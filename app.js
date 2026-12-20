@@ -444,7 +444,7 @@ const HEX = { red: '#D8432F', blue: '#3156D3', yellow: '#E7B72B', green: '#2F9A6
 function setDay(day) {
   const c = HEX[DAYCOL[day]] || HEX.red, st = document.documentElement.style;
   st.setProperty('--dayc', c);
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#191B1E');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', '#0A0B0E');
 }
 function plateSVG(day, cls = 'plate') {
   const c = HEX[DAYCOL[day]], dark = DAYCOL[day] === 'yellow' ? '#2a2100' : '#fff';
@@ -511,21 +511,19 @@ function viewHome() {
   const doneDays = new Set(S.sessions.filter(x => x.start >= wk).map(x => x.day));
   const disc = (d, sz) => `<span class="disc" style="--c:${HEX[DAYCOL[d]]};--s:${sz}px" aria-hidden="true"></span>`;
   const list = order.map(d => {
-    const it = S.plan[d];
-    const tag = d === next ? '<span class="nexttag">Up next</span>' : '';
-    if (d !== open) return `<button class="dayrow" data-a="openday" data-day="${d}" aria-expanded="false">${disc(d, 26)}<span class="dn">${DAYS[d]}</span>${tag}<span class="dm">${it.length} exercises</span></button>`;
+    const it = S.plan[d], isNext = d === next;
     const nsets = it.reduce((a, x) => a + x.sets, 0);
     const mins = Math.round(it.reduce((a, x) => a + x.sets * (cfg(x.ex).rest + 45), 0) / 60 / 5) * 5;
-    const rows = it.map(i => `<div><span>${esc(EX[i.ex].name)}</span><span>${i.sets} × ${cfg(i.ex).repMin}–${cfg(i.ex).repMax}</span></div>`).join('');
-    return `<div class="dayopen">
-      <button class="dayrow" data-a="openday" data-day="${d}" aria-expanded="true">${disc(d, 26)}<span class="dn">${DAYS[d]}</span>${tag}</button>
-      <div class="dmeta"><span>${nsets} sets</span><span>About ${mins} min</span><span>${ago(lastDone(d))}</span></div>
-      <div class="hlist">${rows}</div>
-      <button class="hgo" data-a="start" data-day="${d}">Preview and start</button>
-    </div>`;
+    const names = it.map(i => esc(EX[i.ex].name));
+    const shown = names.slice(0, 4).join(', ') + (names.length > 4 ? ` +${names.length - 4} more` : '');
+    return `<article class="rcard ${isNext ? 'next' : ''}" style="--c:${HEX[DAYCOL[d]]}">
+      <div class="rtop">${disc(d, 34)}<div class="rtitle"><b>${DAYS[d]}</b><div class="rmeta"><span>${it.length} exercises</span><span>${nsets} sets</span><span>About ${mins} min</span></div></div>${isNext ? '<span class="nexttag">Up next</span>' : ''}</div>
+      <p class="rlist">${shown}</p>
+      <div class="rfoot"><span class="rlast">${ago(lastDone(d))}</span><button class="hgo ${isNext ? '' : 'alt'}" data-a="start" data-day="${d}">${isNext ? 'Start workout' : 'Start'}</button></div>
+    </article>`;
   }).join('');
   const slots = order.map(d => doneDays.has(d) ? disc(d, 14) : '<span class="slot" aria-hidden="true"></span>').join('');
-  return `<div class="homehead"><h1>Workouts</h1><div class="wk"><div class="wkdots">${slots}</div><span>${doneDays.size} of 4 this week</span></div></div>${banner}<div class="dayrows">${list}</div>`;
+  return `<div class="homehead"><h1>Workout</h1><div class="wk"><div class="wkdots">${slots}</div><span>${doneDays.size} of 4 this week</span></div></div>${banner}<div class="routines">${list}</div>`;
 }
 
 function targetText(it) {
@@ -570,9 +568,10 @@ function viewSession() {
     const rows = it.log.map((l, i) => `
       <div class="setrow ${l.done ? 'done' : ''} ${flash && flash.u === it.uid && flash.i === i ? 'justdone' : ''}">
         <span class="sn">${i + 1}</span>
+        <span class="prv">${l.tw ? fmtW(l.tw) + ' × ' : ''}${l.tr ?? '–'}</span>
         <span class="fld"><input type="number" inputmode="decimal" step="any" class="inp w" data-a="w" data-u="${it.uid}" data-i="${i}" value="${l.w ?? ''}" placeholder="–" aria-label="Set ${i + 1} weight in kg" ${l.done ? 'disabled' : ''}><span class="x">kg</span></span>
         <span class="fld"><input type="number" inputmode="numeric" class="inp r" data-a="r" data-u="${it.uid}" data-i="${i}" value="${l.r ?? ''}" placeholder="${l.tr ?? ''}" aria-label="Set ${i + 1} reps${l.tr != null ? ', target ' + l.tr : ''}" ${l.done ? 'disabled' : ''}><span class="x">reps</span></span>
-        <button class="chk" data-a="done" data-u="${it.uid}" data-i="${i}" aria-label="${l.done ? 'Undo set' : 'Mark set done'}">${l.done ? CHECK : ''}</button>
+        <button class="chk" data-a="done" data-u="${it.uid}" data-i="${i}" aria-label="${l.done ? 'Undo set' : 'Mark set done'}">${CHECK}</button>
       </div>`).join('');
     return `<section class="slide"><div class="card ex ${complete ? 'complete' : 'active'} ${justComplete ? 'justcomplete' : ''}">
       <div class="exnum">Exercise ${idx + 1} of ${s.items.length}</div>
@@ -590,7 +589,7 @@ function viewSession() {
       <div class="today"><div class="trow"><div class="target">${targetText(it)}</div>${it.up ? '<span class="upnote">Progress</span>' : ''}</div>
       ${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}
       ${warmupText(it, idx, s)}</div>
-      ${rows}
+      <div class="settable"><div class="sethead"><span>Set</span><span>Target</span><span>kg</span><span>Reps</span><span></span></div>${rows}</div>
       <div class="swipehint">${idx < s.items.length - 1 ? 'Swipe for the next exercise' : 'Swipe to wrap up'}</div>
     </div></section>`;
   }).join('');
